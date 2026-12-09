@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import BasicLayout from "../../layouts/BasicLayout.astro";
 import fa from "../../images/doronifa.png";
+import MusicPlayer from "../../components/musicplayer.astro";
 ---
 
 <BasicLayout>
@@ -47,6 +48,19 @@ import fa from "../../images/doronifa.png";
         （Doroni氏のpixivアカウントへのリンクは<a href="https://www.pixiv.net/users/38043914">こちら</a>）
       </p>
       <Image src={fa} alt="Doroni氏によるFA『いいね、この島も』" width={520} />
+
+
+      <p>
+        Mycelithyl氏によるHigh-Sky-FieldsのFA曲「湖城裂塔v2 - Astronomical Aria Remake -」
+      </p>
+      <MusicPlayer
+        src="/music/TTv2_master_261115T1134.mp3"
+        title="湖城裂塔v2 - Astronomical Aria Remake -"
+        artist="Mycelithyl"
+        artistUrl="https://mycelithyl.cc"
+      />
+      
+
     </section>
 
     <section class="guideline">

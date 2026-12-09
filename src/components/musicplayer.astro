@@ -1,0 +1,278 @@
+
+---
+interface Props {
+  src: string;
+  title: string;
+  artist?: string;
+  artistUrl?: string;
+}
+
+const {
+  src,
+  title,
+  artist = "",
+  artistUrl
+} = Astro.props;
+---
+
+<div class="music-player">
+  <audio src={src} preload="metadata"></audio>
+
+  <div class="player-header">
+    <button class="play-button" type="button" aria-label="再生">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path class="hexagon"
+          d="M32 3 L57 17 L57 47 L32 61 L7 47 L7 17 Z"/>
+        <path class="play-icon"
+          d="M25 20 L44 32 L25 44 Z"/>
+        <path class="pause-icon"
+          d="M23 22 H29 V42 H23 Z M35 22 H41 V42 H35 Z"/>
+      </svg>
+    </button>
+
+    <div class="track-info">
+      <span class="category">Music</span>
+      <strong>{title}</strong>
+      <span>{artist}</span>
+    </div>
+  </div>
+
+  <input
+    class="seek-bar"
+    type="range"
+    min="0"
+    max="1000"
+    value="0"
+    disabled
+    aria-label="再生位置"
+  />
+
+  <div class="player-footer">
+    <div class="time-display">
+      <span class="current-time">0:00</span>
+      <span>/</span>
+      <span class="duration">--:--</span>
+    </div>
+
+    {artistUrl && (
+      <a
+        class="artist-link"
+        href={artistUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        作者サイト ↗
+      </a>
+    )}
+  </div>
+
+  <span class="player-error" role="status"></span>
+</div>
+
+<script>
+  function formatTime(seconds: number) {
+    if (!Number.isFinite(seconds)) return "--:--";
+
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  document.querySelectorAll(".music-player").forEach(player => {
+    const audio = player.querySelector<HTMLAudioElement>("audio")!;
+    const button = player.querySelector<HTMLButtonElement>(".play-button")!;
+    const seek = player.querySelector<HTMLInputElement>(".seek-bar")!;
+    const current = player.querySelector(".current-time")!;
+    const duration = player.querySelector(".duration")!;
+    const error = player.querySelector(".player-error")!;
+
+    function updateDuration() {
+      duration.textContent = formatTime(audio.duration);
+
+      seek.disabled =
+        !Number.isFinite(audio.duration) ||
+        audio.duration <= 0;
+    }
+
+    function updateTime() {
+      current.textContent = formatTime(audio.currentTime);
+
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        seek.value = String(
+          audio.currentTime / audio.duration * 1000
+        );
+      }
+    }
+
+    function updateButton() {
+      const playing = !audio.paused && !audio.ended;
+
+      player.classList.toggle("playing", playing);
+
+      button.setAttribute(
+        "aria-label",
+        playing ? "一時停止" : "再生"
+      );
+    }
+
+    button.addEventListener("click", async () => {
+      if (audio.paused) {
+        try {
+          error.textContent = "";
+          await audio.play();
+        } catch {
+          error.textContent = "音楽を再生できませんでした。";
+        }
+      } else {
+        audio.pause();
+      }
+    });
+
+    seek.addEventListener("input", () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime =
+          Number(seek.value) / 1000 * audio.duration;
+      }
+    });
+
+    audio.addEventListener("loadedmetadata", updateDuration);
+    audio.addEventListener("durationchange", updateDuration);
+    audio.addEventListener("timeupdate", updateTime);
+    audio.addEventListener("play", updateButton);
+    audio.addEventListener("pause", updateButton);
+    audio.addEventListener("ended", updateButton);
+
+    audio.addEventListener("error", () => {
+      error.textContent = "音源を読み込めませんでした。";
+    });
+
+    updateDuration();
+    updateTime();
+    updateButton();
+  });
+</script>
+
+<style>
+  .music-player {
+    padding: 1rem;
+    border: 1px solid #9cb5cc;
+    border-radius: 0.5rem;
+    background: #d9f3cc;
+    color: #009d41df;
+  }
+
+  .player-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .play-button {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .play-button svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .hexagon {
+    fill: #129d00;
+  }
+
+  .play-icon,
+  .pause-icon {
+    fill: white;
+  }
+
+  .pause-icon,
+  .playing .play-icon {
+    display: none;
+  }
+
+  .playing .pause-icon {
+    display: block;
+  }
+
+  .track-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .category {
+    font-size: 0.85rem;
+    color: #4b5e70;
+  }
+
+  .seek-bar {
+    appearance: none;
+    width: 100%;
+    height: 3px;
+    margin: 1rem 0 0.5rem;
+    background: #9cb5cc;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .seek-bar::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #333;
+    border-radius: 50%;
+    background: white;
+  }
+
+  .seek-bar::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #333;
+    border-radius: 50%;
+    background: white;
+  }
+
+  .playing .seek-bar::-webkit-slider-thumb {
+    background: black;
+  }
+
+  .playing .seek-bar::-moz-range-thumb {
+    background: black;
+  }
+
+  .player-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .time-display {
+    display: flex;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .artist-link {
+    font-size: 0.8rem;
+    color: #4b5e70;
+    text-decoration: none;
+  }
+
+  .artist-link:hover {
+    text-decoration: underline;
+  }
+
+  .player-error {
+    font-size: 0.8rem;
+    color: #a22;
+  }
+</style>
